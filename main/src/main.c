@@ -1,9 +1,101 @@
 #include "engine.h"
+
+#include "songs/all_night_long.h"
+#include "songs/aria_math.h"
+#include "songs/axelf.h"
+#include "songs/bohemian_rhapsody.h"
+#include "songs/dont_look_back_in_anger.h"
+#include "songs/fade.h"
+#include "songs/final_countdown.h"
+#include "songs/free_bird.h"
 #include "songs/golden.h"
+#include "songs/highway_to_hell.h"
+#include "songs/hotel_california.h"
+#include "songs/its_my_life.h"
+#include "songs/jump.h"
+#include "songs/mayday.h"
+#include "songs/megalovania.h"
+#include "songs/mission_impossible.h"
+#include "songs/never_gonna_give_you_up.h"
+#include "songs/sharp_dressed_man.h"
+#include "songs/stairway_to_heaven.h"
+#include "songs/still_alive.h"
+#include "songs/super_mario_bros.h"
+#include "songs/sweden.h"
+#include "songs/take_on_me.h"
+#include "songs/tetris.h"
+#include "songs/the_real_slim_shady.h"
+#include "songs/through_the_fire_and_flames.h"
+#include "songs/toccata_and_fugue.h"
+#include "songs/what_ive_done.h"
+#include "songs/where_is_my_mind.h"
 
 #include <stdio.h>
 
+#include <driver/gpio.h>
 #include <freertos/FreeRTOS.h>
+
+typedef struct __playlist_entry playlist_entry_t;
+
+struct __playlist_entry {
+  const char *name;
+  const track_data_t *tracks;
+  const size_t track_count;
+};
+
+const playlist_entry_t PLAYLIST[] = {
+    {"all_night_long", all_night_long_data,
+     sizeof(all_night_long_data) / sizeof(track_data_t)},
+    {"aria_math", aria_math_data,
+     sizeof(aria_math_data) / sizeof(track_data_t)},
+    {"axelf", axelf_data, sizeof(axelf_data) / sizeof(track_data_t)},
+    {"bohemian_rhapsody", bohemian_rhapsody_data,
+     sizeof(bohemian_rhapsody_data) / sizeof(track_data_t)},
+    {"dont_look_back_in_anger", dont_look_back_in_anger_data,
+     sizeof(dont_look_back_in_anger_data) / sizeof(track_data_t)},
+    {"fade", fade_data, sizeof(fade_data) / sizeof(track_data_t)},
+    {"final_countdown", final_countdown_data,
+     sizeof(final_countdown_data) / sizeof(track_data_t)},
+    {"free_bird", free_bird_data,
+     sizeof(free_bird_data) / sizeof(track_data_t)},
+    {"golden", golden_data, sizeof(golden_data) / sizeof(track_data_t)},
+    {"highway_to_hell", highway_to_hell_data,
+     sizeof(highway_to_hell_data) / sizeof(track_data_t)},
+    {"hotel_california", hotel_california_data,
+     sizeof(hotel_california_data) / sizeof(track_data_t)},
+    {"its_my_life", its_my_life_data,
+     sizeof(its_my_life_data) / sizeof(track_data_t)},
+    {"jump", jump_data, sizeof(jump_data) / sizeof(track_data_t)},
+    {"mayday", mayday_data, sizeof(mayday_data) / sizeof(track_data_t)},
+    {"megalovania", megalovania_data,
+     sizeof(megalovania_data) / sizeof(track_data_t)},
+    {"mission_impossible", mission_impossible_data,
+     sizeof(mission_impossible_data) / sizeof(track_data_t)},
+    {"never_gonna_give_you_up", never_gonna_give_you_up_data,
+     sizeof(never_gonna_give_you_up_data) / sizeof(track_data_t)},
+    {"sharp_dressed_man", sharp_dressed_man_data,
+     sizeof(sharp_dressed_man_data) / sizeof(track_data_t)},
+    {"stairway_to_heaven", stairway_to_heaven_data,
+     sizeof(stairway_to_heaven_data) / sizeof(track_data_t)},
+    {"still_alive", still_alive_data,
+     sizeof(still_alive_data) / sizeof(track_data_t)},
+    {"super_mario_bros", super_mario_bros_data,
+     sizeof(super_mario_bros_data) / sizeof(track_data_t)},
+    {"sweden", sweden_data, sizeof(sweden_data) / sizeof(track_data_t)},
+    {"take_on_me", take_on_me_data,
+     sizeof(take_on_me_data) / sizeof(track_data_t)},
+    {"tetris", tetris_data, sizeof(tetris_data) / sizeof(track_data_t)},
+    {"the_real_slim_shady", the_real_slim_shady_data,
+     sizeof(the_real_slim_shady_data) / sizeof(track_data_t)},
+    {"through_the_fire_and_flames", through_the_fire_and_flames_data,
+     sizeof(through_the_fire_and_flames_data) / sizeof(track_data_t)},
+    {"toccata_and_fugue", toccata_and_fugue_data,
+     sizeof(toccata_and_fugue_data) / sizeof(track_data_t)},
+    {"what_ive_done", what_ive_done_data,
+     sizeof(what_ive_done_data) / sizeof(track_data_t)},
+    {"where_is_my_mind", where_is_my_mind_data,
+     sizeof(where_is_my_mind_data) / sizeof(track_data_t)},
+};
 
 const envelope_data_t ENVELOPES[] = {
     // piano
@@ -160,31 +252,76 @@ const envelope_data_t ENVELOPES[] = {
 
 const int PINS[] = {0, 1, 2, 3};
 
+#define BUTTON_PIN GPIO_NUM_9
+
+static void button_init() {
+  gpio_config_t config = {
+      .pin_bit_mask = 1ULL << BUTTON_PIN,
+      .mode = GPIO_MODE_INPUT,
+      .pull_up_en = GPIO_PULLUP_ENABLE,
+      .pull_down_en = GPIO_PULLDOWN_DISABLE,
+      .intr_type = GPIO_INTR_DISABLE,
+  };
+
+  gpio_config(&config);
+}
+
+static bool button_pressed() {
+  static int last_state = 1;
+  static TickType_t last_change = 0;
+
+  int state = gpio_get_level(BUTTON_PIN);
+  TickType_t now = xTaskGetTickCount();
+
+  if (state != last_state) {
+    last_state = state;
+    last_change = now;
+  }
+
+  if (state == 0 && (now - last_change) >= pdMS_TO_TICKS(30)) {
+    while (gpio_get_level(BUTTON_PIN) == 0) {
+      vTaskDelay(pdMS_TO_TICKS(10));
+    }
+
+    return true;
+  }
+
+  return false;
+}
+
 void app_main(void) {
 
   engine_t engine;
-  engine_init(
 
-      &engine,
+  button_init();
 
-      ENVELOPES, sizeof(ENVELOPES) / sizeof(envelope_data_t),
+  for (size_t i = 0; i < sizeof(PLAYLIST) / sizeof(playlist_entry_t); ++i) {
+    const playlist_entry_t *entry = PLAYLIST + i;
 
-      golden_data,
-      sizeof(golden_data) / sizeof(track_data_t),
+    engine_init(
 
-      PINS, sizeof(PINS) / sizeof(int)
+        &engine,
 
-  );
+        ENVELOPES, sizeof(ENVELOPES) / sizeof(envelope_data_t),
 
-  printf("starting playback...\n");
+        entry->tracks, entry->track_count,
 
-  for (;;) {
-    if (engine_spin(&engine))
-      break;
-    vTaskDelay(1);
+        PINS, sizeof(PINS) / sizeof(int)
+
+    );
+
+    printf("starting playback of '%s'\n", entry->name);
+
+    for (;;) {
+      if (button_pressed())
+        break;
+      if (engine_spin(&engine))
+        break;
+      vTaskDelay(1);
+    }
+
+    printf("playback finished.\n");
+
+    engine_terminate(&engine);
   }
-
-  printf("playback finished.\n");
-
-  engine_terminate(&engine);
 }

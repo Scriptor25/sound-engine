@@ -72,7 +72,7 @@ static void set_voice(engine_t *engine, voice_t *voice, uint32_t frequency,
 
 static voice_t *find_voice(engine_t *engine, uint32_t now, uint32_t frequency,
                            uint32_t velocity, int ignore_owner,
-                           int ignore_frequency) {
+                           int ignore_frequency, int ignore_velocity) {
   size_t i;
   voice_t *voice;
 
@@ -91,7 +91,7 @@ static voice_t *find_voice(engine_t *engine, uint32_t now, uint32_t frequency,
       continue;
     }
 
-    if (voice->current_velocity >= velocity) {
+    if (!ignore_velocity && voice->current_velocity >= velocity) {
       continue;
     }
 
@@ -113,22 +113,22 @@ static voice_t *allocate_voice(engine_t *engine, uint32_t now,
 
   voice_t *voice;
 
-  voice = find_voice(engine, now, frequency, velocity, 0, 0);
+  voice = find_voice(engine, now, frequency, velocity, 0, 0, 0);
   if (voice) {
     return voice;
   }
 
-  voice = find_voice(engine, now, frequency, velocity, 0, 1);
+  voice = find_voice(engine, now, frequency, velocity, 0, 1, 0);
   if (voice) {
     return voice;
   }
 
-  voice = find_voice(engine, now, frequency, velocity, 1, 0);
+  voice = find_voice(engine, now, frequency, velocity, 1, 0, 0);
   if (voice) {
     return voice;
   }
 
-  voice = find_voice(engine, now, frequency, velocity, 1, 1);
+  voice = find_voice(engine, now, frequency, velocity, 1, 1, 0);
   if (voice) {
     return voice;
   }
