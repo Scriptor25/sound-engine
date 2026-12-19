@@ -20,10 +20,12 @@ uint32_t transpose_frequency(uint32_t frequency, int transpose) {
 uint32_t calculate_velocity(const envelope_data_t *envelope, uint32_t now,
                             uint32_t velocity, uint32_t begin,
                             uint32_t duration) {
-  uint32_t age, mod, d, delta, r;
+  uint32_t age, mod, d, delta, r, release_age;
 
   age = now - begin;
   mod = 1000;
+
+  release_age = duration > envelope->release ? duration - envelope->release : 0;
 
   if (age < envelope->attack) {
     mod = (age * 1000) / envelope->attack;
@@ -32,10 +34,10 @@ uint32_t calculate_velocity(const envelope_data_t *envelope, uint32_t now,
     delta = 1000 - envelope->sustain;
 
     mod = 1000 - (d * delta) / envelope->decay;
-  } else if (age < duration - envelope->release) {
+  } else if (age < release_age) {
     mod = envelope->sustain;
   } else if (age < duration) {
-    r = age - (duration - envelope->release);
+    r = age - release_age;
 
     mod = (envelope->sustain * (envelope->release - r)) / envelope->release;
   } else {
