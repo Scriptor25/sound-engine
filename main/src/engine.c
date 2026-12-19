@@ -292,6 +292,8 @@ void engine_init(
     };
     ledc_channel_config(&channel);
   }
+
+  engine->origin = get_now();
 }
 
 void engine_terminate(engine_t *engine) {
@@ -317,7 +319,7 @@ int engine_spin(engine_t *engine) {
   size_t i;
   track_t *track;
 
-  now = get_now();
+  now = get_now() - engine->origin;
 
   end = 1;
   for (i = 0; i < engine->track_count; ++i) {

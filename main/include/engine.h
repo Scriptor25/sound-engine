@@ -43,6 +43,8 @@ struct __engine {
   size_t voice_count;
 
   uint32_t max_velocity;
+
+  uint32_t origin;
 };
 
 void engine_init(
