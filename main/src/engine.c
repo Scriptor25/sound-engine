@@ -319,7 +319,7 @@ int engine_spin(engine_t *engine) {
   size_t i;
   track_t *track;
 
-  now = get_now() - engine->origin;
+  now = (get_now() - engine->origin) / 1000;
 
   end = 1;
   for (i = 0; i < engine->track_count; ++i) {

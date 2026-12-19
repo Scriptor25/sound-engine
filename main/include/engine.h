@@ -44,7 +44,7 @@ struct __engine {
 
   uint32_t max_velocity;
 
-  uint32_t origin;
+  uint64_t origin;
 };
 
 void engine_init(

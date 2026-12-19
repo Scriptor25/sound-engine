@@ -1,8 +1,8 @@
 #include "common.h"
 
-#include <freertos/FreeRTOS.h>
+#include <esp_timer.h>
 
-uint32_t get_now() { return xTaskGetTickCount() * portTICK_PERIOD_MS; }
+uint64_t get_now() { return esp_timer_get_time(); }
 
 uint32_t transpose_frequency(uint32_t frequency, int transpose) {
 

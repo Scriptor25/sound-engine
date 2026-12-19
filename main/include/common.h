@@ -42,7 +42,7 @@ struct __envelope_data {
   uint32_t release;
 };
 
-uint32_t get_now();
+uint64_t get_now();
 uint32_t transpose_frequency(uint32_t frequency, int transpose);
 uint32_t calculate_velocity(const envelope_data_t *envelope, uint32_t now,
                             uint32_t velocity, uint32_t begin,
